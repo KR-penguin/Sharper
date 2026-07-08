@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "tazza-holdem",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "web.app"],
+      "port": 5000
+    }
+  ]
+}

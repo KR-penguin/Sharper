@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>타짜 홀덤 — RL AI 대전</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <h1>♠ 타짜 홀덤 <span class="sub">Texas Hold'em vs 강화학습 AI</span></h1>
+    <div class="topbar-right">
+      <span class="badge {{ 'ok' if model_loaded else 'warn' }}">
+        {{ 'RL 모델 로드됨' if model_loaded else '휴리스틱 AI (모델 없음)' }}
+      </span>
+      <button id="btn-new" class="btn ghost">새 게임</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="table-wrap">
+      <div class="felt" id="felt">
+        <div class="board-area">
+          <div class="pot" id="pot">POT 0</div>
+          <div class="board" id="board"></div>
+          <div class="street" id="street"></div>
+        </div>
+        <div id="seats"></div>
+      </div>
+
+      <!-- Human control dock -->
+      <div class="dock">
+        <div class="dock-left">
+          <div class="hole" id="hole"></div>
+          <div class="suspicion">
+            <div class="susp-label">손목 게이지 (의심도) <span id="susp-val">0</span>/100</div>
+            <div class="susp-bar"><div class="susp-fill" id="susp-fill"></div>
+              <div class="susp-threshold" id="susp-threshold"></div></div>
+          </div>
+        </div>
+
+        <div class="dock-mid">
+          <div id="action-panel" class="action-panel hidden">
+            <div class="raise-row">
+              <input type="range" id="raise-slider" min="0" max="0" step="1">
+              <input type="number" id="raise-input" class="raise-input">
+            </div>
+            <div class="btn-row">
+              <button id="btn-fold" class="btn danger">폴드</button>
+              <button id="btn-call" class="btn">콜</button>
+              <button id="btn-raise" class="btn primary">레이즈</button>
+              <button id="btn-allin" class="btn allin">올인</button>
+            </div>
+          </div>
+          <div id="deal-panel" class="deal-panel">
+            <button id="btn-deal" class="btn primary big">정직하게 딜</button>
+            <button id="btn-stack-toggle" class="btn tazza">🎴 밑장 설계 (스테킹)</button>
+          </div>
+        </div>
+
+        <div class="dock-right">
+          <div class="tazza-mid" id="tazza-mid">
+            <div class="tazza-title">🃏 타짜 기술</div>
+            <button id="btn-stash" class="btn tazza sm">스태시 (팜)</button>
+            <div class="swap-row">
+              <button id="btn-swap0" class="btn tazza sm">패1 스왑</button>
+              <button id="btn-swap1" class="btn tazza sm">패2 스왑</button>
+            </div>
+            <div class="stashed" id="stashed"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="log-panel">
+      <div class="log-title">진행 로그</div>
+      <div id="log" class="log"></div>
+    </aside>
+  </main>
+
+  <!-- Stacking (card picker) modal -->
+  <div id="stack-modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-title">밑장 설계 — 내 패로 만들 카드 2장 선택</div>
+      <div class="picker" id="picker"></div>
+      <div class="modal-opts">
+        <label><input type="checkbox" id="opt-shuffle" checked> 이리야 (가짜 셔플)</label>
+        <label><input type="checkbox" id="opt-cut" checked> 목치기 (가짜 컷)</label>
+        <span class="hint">숙련도 판정 실패 시 밑장이 흩어지고 의심도가 치솟습니다.</span>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-stack-cancel" class="btn ghost">취소</button>
+        <button id="btn-stack-go" class="btn tazza" disabled>이 패로 설계해서 딜</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results overlay -->
+  <div id="result-modal" class="modal hidden">
+    <div class="modal-box result">
+      <div class="modal-title" id="result-title">결과</div>
+      <div id="result-body" class="result-body"></div>
+      <div class="modal-actions">
+        <button id="btn-next" class="btn primary big">다음 판 ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
