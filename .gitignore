@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Trained artifacts & logs (reproducible via `python -m ai.train`)
+models/
+*.pt
+*.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
