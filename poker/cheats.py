@@ -137,9 +137,11 @@ class TazzaSession:
 
     def rig_deck(self, base_deck: Sequence[int], in_hand: Sequence[bool],
                  desired_hole: Sequence[int], do_false_shuffle: bool = True,
-                 do_false_cut: bool = True):
+                 do_false_cut: bool = True, shuffle_skill: float = 0.72,
+                 cut_skill: float = 0.78):
         """Stack `desired_hole` for this seat, optionally covered by a false
-        shuffle/cut. Returns (final_deck, report, stack_held).
+        shuffle/cut. `shuffle_skill`/`cut_skill` set the technique success rates
+        (a persona's hands). Returns (final_deck, report, stack_held).
 
         A failed skill roll can destroy the stack (the deal comes out honest) and
         spikes suspicion — the same as blowing the move at the table."""
@@ -149,7 +151,7 @@ class TazzaSession:
         stack_held = True
 
         if do_false_shuffle:
-            deck, ok = false_shuffle(deck, self.rng)
+            deck, ok = false_shuffle(deck, self.rng, skill=shuffle_skill)
             if ok:
                 heat -= 12
                 report.append("이리야 성공 — 섞는 척하며 밑장을 지켰다")
@@ -158,7 +160,7 @@ class TazzaSession:
                 stack_held = False
                 report.append("이리야 실패! 손이 엉켜 패가 흩어졌다")
         if do_false_cut and stack_held:
-            deck, ok = false_cut(deck, self.rng)
+            deck, ok = false_cut(deck, self.rng, skill=cut_skill)
             if ok:
                 heat -= 8
                 report.append("목치기 성공 — 떼는 척 원위치")
