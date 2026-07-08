@@ -74,6 +74,43 @@ def test_all_in_runout_completes_board():
     assert len(eng.board) == 5
 
 
+def test_short_all_in_does_not_reopen_reraise():
+    # 3-handed, blinds 1/2, button seat0. Seat2 is short (8 chips).
+    from poker.engine import ActionType
+    from poker import env
+    eng = PokerEngine(3, 200, 1, 2)
+    eng.reset_hand(button=0, stacks=[200, 200, 8])
+    assert eng.current_player == 0
+    eng.apply_action(ActionType.RAISE, to_amount=6)   # seat0 full raise (min_raise -> 4)
+    assert eng.current_player == 1
+    eng.apply_action(ActionType.CALL)                 # seat1 calls to 6
+    assert eng.current_player == 2
+    eng.apply_action(ActionType.ALL_IN)               # seat2 shoves to 8 (increment 2 < 4)
+    # Back to seat0, who already acted: may only call the extra or fold.
+    assert eng.current_player == 0
+    types = {a.type for a in eng.legal_actions()}
+    assert ActionType.RAISE not in types
+    assert ActionType.ALL_IN not in types
+    assert {ActionType.FOLD, ActionType.CALL} <= types
+    mask = env.legal_mask(eng)
+    assert not mask[env.A_RAISE_HALF] and not mask[env.A_RAISE_POT] and not mask[env.A_RAISE_2POT]
+    assert not mask[env.A_ALLIN]
+    assert mask[env.A_CALL] and mask[env.A_FOLD]
+
+
+def test_full_raise_reopens_reraise():
+    from poker.engine import ActionType
+    eng = PokerEngine(3, 200, 1, 2)
+    eng.reset_hand(button=0, stacks=[200, 200, 200])
+    eng.apply_action(ActionType.RAISE, to_amount=6)    # seat0 full raise
+    eng.apply_action(ActionType.CALL)                  # seat1 calls
+    eng.apply_action(ActionType.RAISE, to_amount=20)   # seat2 full re-raise (incr 14 >= 4)
+    # Seat0 faced a legitimate full raise and may re-raise again.
+    assert eng.current_player == 0
+    types = {a.type for a in eng.legal_actions()}
+    assert ActionType.RAISE in types or ActionType.ALL_IN in types
+
+
 def _make_settled_engine(committed, folded, button=0):
     eng = PokerEngine(len(committed), 200, 1, 2)
     eng.in_hand = [True] * len(committed)

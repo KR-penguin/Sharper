@@ -118,7 +118,9 @@ def legal_mask(eng: PokerEngine) -> np.ndarray:
     # Check/Call is always available.
     mask[A_CALL] = True
 
-    if stack > need:  # room to put in more than a call -> aggression possible
+    # Aggression possible only with room beyond a call AND a live right to raise
+    # (a sub-minimum all-in does not reopen re-raise rights to players who acted).
+    if stack > need and eng.may_raise[p]:
         min_raise_to = eng.current_bet + eng.min_raise
         all_in_to = eng.street_committed[p] + stack
         for a, frac in RAISE_FRACTIONS.items():

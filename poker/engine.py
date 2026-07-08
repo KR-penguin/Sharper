@@ -90,6 +90,7 @@ class PokerEngine:
         self.committed = [0] * n              # total chips into pot this hand
         self.street_committed = [0] * n       # chips into pot this street
         self.to_act = [False] * n             # still owes an action this street
+        self.may_raise = [False] * n          # holds the right to (re)raise this street
         self.stack_at_hand_start: List[int] = list(self.stacks)
         self.current_bet = 0
         self.min_raise = self.big_blind
@@ -156,6 +157,7 @@ class PokerEngine:
         # Everyone dealt in and not all-in still owes an action this street.
         for i in range(n):
             self.to_act[i] = self.in_hand[i] and not self.all_in[i]
+            self.may_raise[i] = self.in_hand[i] and not self.all_in[i]
 
         # First to act preflop: left of the big blind (UTG); heads-up, the SB/button.
         first = self.button if heads_up else self._next_seated(bb_pos)
@@ -229,15 +231,17 @@ class PokerEngine:
             call_cost = min(need, stack)
             opts.append(LegalAction(ActionType.CALL, cost=call_cost))
 
-        # Raising: possible only if the player can put in more than a call.
-        if stack > need:
+        # Raising: only if the player can put in more than a call AND still holds
+        # the right to raise (a sub-minimum all-in does not reopen this right to
+        # players who have already acted).
+        if stack > need and self.may_raise[p]:
             all_in_to = self.street_committed[p] + stack       # shove "raise to"
             min_raise_to = self.current_bet + self.min_raise
             if all_in_to > min_raise_to:
                 # A normal (below-all-in) min raise is available.
                 opts.append(LegalAction(ActionType.RAISE, to_amount=min_raise_to,
                                         cost=min_raise_to - self.street_committed[p]))
-            # An all-in that raises is always available when stack > need.
+            # An all-in that raises is available when stack > need.
             opts.append(LegalAction(ActionType.ALL_IN, to_amount=all_in_to, cost=stack))
         return opts
 
@@ -304,13 +308,20 @@ class PokerEngine:
                 self.to_act[p] = False
                 if is_full_raise:
                     self.min_raise = increment
-                # Reopen action for everyone who now owes chips (a full raise also
-                # lets them re-raise; a short all-in lets them call/fold).
+                # Reopen action for everyone who now owes chips. A full raise (or
+                # bet) reopens full re-raise rights; a sub-minimum all-in only lets
+                # players who had ALREADY acted call or fold — they do not regain
+                # the right to re-raise (standard no-limit rule).
                 for q in range(self.num_players):
                     if (self.in_hand[q] and not self.folded[q]
                             and not self.all_in[q] and q != p
                             and self.street_committed[q] < self.current_bet):
+                        already_acted = not self.to_act[q]
                         self.to_act[q] = True
+                        if is_full_raise:
+                            self.may_raise[q] = True
+                        elif already_acted:
+                            self.may_raise[q] = False
         else:
             raise ValueError(f"unknown action {atype}")
 
@@ -351,7 +362,9 @@ class PokerEngine:
         # Reset street betting state.
         for i in range(self.num_players):
             self.street_committed[i] = 0
-            self.to_act[i] = self.in_hand[i] and not self.folded[i] and not self.all_in[i]
+            active = self.in_hand[i] and not self.folded[i] and not self.all_in[i]
+            self.to_act[i] = active
+            self.may_raise[i] = active
         self.current_bet = 0
         self.min_raise = self.big_blind
         self.last_aggressor = None
